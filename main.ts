@@ -1,53 +1,77 @@
-// Longest palindromic substring length per line, Manacher O(n).
+// Length of the longest palindromic substring, one answer per input line.
+// Manacher's algorithm keeps the scan of each line linear.
 import * as fs from "node:fs";
 
-function longestPalindrome(s: string): number {
-  const n = s.length;
+function longestPalindrome(text: string): number {
+  const n = text.length;
   if (n === 0) return 0;
-  let best = 1;
-  // Manacher, odd radii
-  const d1 = new Int32Array(n);
-  let l = 0;
-  let r = -1;
-  for (let i = 0; i < n; i++) {
-    let k = i > r ? 1 : Math.min(d1[l + r - i], r - i + 1);
-    while (i - k >= 0 && i + k < n && s[i - k] === s[i + k]) k++;
-    d1[i] = k--;
-    if (2 * d1[i] - 1 > best) best = 2 * d1[i] - 1;
-    if (i + k > r) {
-      l = i - k;
-      r = i + k;
+  let answer = 1;
+
+  // Odd-length palindromes: radii centred on each character.
+  const odd = new Int32Array(n);
+  let left = 0;
+  let right = -1;
+  for (let centre = 0; centre < n; centre++) {
+    let radius =
+      centre > right ? 1 : Math.min(odd[left + right - centre], right - centre + 1);
+    while (
+      centre - radius >= 0 &&
+      centre + radius < n &&
+      text[centre - radius] === text[centre + radius]
+    ) {
+      radius++;
+    }
+    odd[centre] = radius--;
+    answer = Math.max(answer, 2 * odd[centre] - 1);
+    if (centre + radius > right) {
+      left = centre - radius;
+      right = centre + radius;
     }
   }
-  // Manacher, even radii
-  const d2 = new Int32Array(n);
-  l = 0;
-  r = -1;
-  for (let i = 0; i < n; i++) {
-    let k = i > r ? 0 : Math.min(d2[l + r - i + 1], r - i + 1);
-    while (i - k - 1 >= 0 && i + k < n && s[i - k - 1] === s[i + k]) k++;
-    d2[i] = k--;
-    if (2 * d2[i] > best) best = 2 * d2[i];
-    if (i + k > r) {
-      l = i - k - 1;
-      r = i + k;
+
+  // Even-length palindromes: radii centred between characters.
+  const even = new Int32Array(n);
+  left = 0;
+  right = -1;
+  for (let centre = 0; centre < n; centre++) {
+    let radius =
+      centre > right ? 0 : Math.min(even[left + right - centre + 1], right - centre + 1);
+    while (
+      centre - radius - 1 >= 0 &&
+      centre + radius < n &&
+      text[centre - radius - 1] === text[centre + radius]
+    ) {
+      radius++;
+    }
+    even[centre] = radius--;
+    answer = Math.max(answer, 2 * even[centre]);
+    if (centre + radius > right) {
+      left = centre - radius - 1;
+      right = centre + radius;
     }
   }
-  return best;
+
+  return answer;
 }
 
 function solve(input: string): string {
   if (input === "") return "";
   const lines = input.split("\n");
   if (lines[lines.length - 1] === "") lines.pop();
-  return lines.map((line) => String(longestPalindrome(line.replace(/\r$/, "")))).join("\n") + "\n";
+  const answers = lines.map((line) => String(longestPalindrome(line.replace(/\r$/, ""))));
+  return answers.join("\n") + "\n";
 }
 
-let inputFile = "";
-try {
-  const name = fs.readdirSync("/input").find((n) => n.endsWith(".in"));
-  if (name) inputFile = "/input/" + name;
-} catch {}
+function findInputFile(): string {
+  try {
+    const name = fs.readdirSync("/input").find((entry) => entry.endsWith(".in"));
+    return name ? "/input/" + name : "";
+  } catch {
+    return "";
+  }
+}
+
+const inputFile = findInputFile();
 if (inputFile) {
   const id = inputFile.slice("/input/".length, -3);
   fs.mkdirSync("/output", { recursive: true });
